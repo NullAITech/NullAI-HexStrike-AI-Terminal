@@ -1,201 +1,194 @@
-import requests
+"""Hardened HexStrike Bridge — Strict Allowlisted Subprocess Exec (Zero Shell Injection)."""
+
+from __future__ import annotations
+
+import asyncio
 import json
 import os
-import subprocess
-import asyncio
-from datetime import datetime
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import requests
 from hex_config import CONFIG
 
 # Path for target intelligence storage
 INTEL_PATH = os.path.expanduser("~/.hexstrike/intel.json")
 
+# Strict target allowlist: hostnames, IPv4, IPv6, CIDR-less host:port, or simple paths; never leading '-'
+TARGET_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
+SHELL_META_RE = re.compile(r"[;&|`$()<>\\\n\r'\"\t\x00]")
+
+# Strictly allowlisted defensive/recon binaries constructed as argv lists (NO shell=True!)
+ALLOWLISTED_TOOL_ARGV: dict[str, Any] = {
+    "nmap": lambda t: ["nmap", "-sV", "-sC", "--", t],
+    "portscan": lambda t: ["nmap", "-Pn", "-T4", "-p", "1-1000", "--", t],
+    "whois": lambda t: ["whois", "--", t],
+    "dig": lambda t: ["dig", "+nocmd", t, "ANY", "+noall", "+answer"],
+    "whatweb": lambda t: ["whatweb", "-a", "1", "--", f"https://{t}"],
+    "nikto": lambda t: ["nikto", "-h", f"http://{t}"],
+    "searchsploit": lambda t: ["searchsploit", "--", t],
+    "trivy": lambda t: ["trivy", "image", "--", t],
+    "ping": lambda t: ["ping", "-c", "2", "-W", "2", "--", t],
+}
+
+
+def validate_target(target: str) -> str:
+    """Validate target against strict allowlist to prevent flag or shell injection."""
+    if not isinstance(target, str):
+        raise ValueError("Target must be a string")
+    cleaned = target.strip()
+    if not cleaned or cleaned.startswith("-"):
+        raise ValueError("Invalid target: empty or leading dash rejected")
+    if ".." in cleaned or SHELL_META_RE.search(cleaned):
+        raise ValueError("Invalid target: shell metacharacters or traversal rejected")
+    if not TARGET_RE.fullmatch(cleaned):
+        raise ValueError("Invalid target: disallowed characters")
+    return cleaned
+
+
 class HexBridge:
-    def __init__(self):
+    def __init__(self) -> None:
         self.hex_url = CONFIG["HEXSTRIKE_URL"]
         self.ai_url = CONFIG["LOCALAI_URL"]
         self.session = requests.Session()
         self._ensure_intel_dir()
 
-    def _ensure_intel_dir(self):
+    def _ensure_intel_dir(self) -> None:
         os.makedirs(os.path.dirname(INTEL_PATH), exist_ok=True)
         if not os.path.exists(INTEL_PATH):
-            with open(INTEL_PATH, "w") as f:
+            with open(INTEL_PATH, "w", encoding="utf-8") as f:
                 json.dump({}, f)
 
-    def _get_target_intel(self, target):
+    def _get_target_intel(self, target: str) -> dict[str, Any]:
         try:
-            with open(INTEL_PATH, "r") as f:
+            with open(INTEL_PATH, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 return data.get(target, {"history": [], "findings": {}})
         except Exception:
             return {"history": [], "findings": {}}
 
-    def _save_target_intel(self, target, history_entry, findings=None):
+    def _save_target_intel(
+        self, target: str, history_entry: dict[str, Any], findings: dict[str, Any] | None = None
+    ) -> None:
         try:
-            with open(INTEL_PATH, "r") as f:
+            with open(INTEL_PATH, "r", encoding="utf-8") as f:
                 data = json.load(f)
-            
+
             if target not in data:
                 data[target] = {"history": [], "findings": {}}
-            
+
             data[target]["history"].append(history_entry)
             if findings:
                 data[target]["findings"].update(findings)
-                
-            with open(INTEL_PATH, "w") as f:
-                json.dump(data, f, indent=4)
+
+            with open(INTEL_PATH, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2)
         except Exception as e:
             print(f"Intel save error: {e}")
 
-    def get_cmd(self, tool, target):
-        cmd_map = {
-            "emailharvester": f"emailharvester -d {target}",
-            "sublist3r": f"sublist3r -d {target}",
-            "photon": f"photon -u http://{target} --regex",
-            "nikto": f"nikto -h {target}",
-            "whatweb": f"whatweb -a 3 {target}",
-            "gobuster": f"gobuster dir -u http://{target} -w /usr/share/wordlists/dirb/common.txt",
-            "sqlmap": f"sqlmap -u {target} --batch --banner",
-            "snmpwalk": f"snmpwalk -c public -v2c {target}",
-            "searchsploit": f"searchsploit {target}",
-            "nmap": f"nmap -sV -sC {target}",
-            "dmitry": f"dmitry -winsepf {target} -o /tmp/dmitry.txt",
-            "dnsenum": f"dnsenum {target}",
-            "amass": f"amass enum -d {target}",
-            "fierce": f"fierce --domain {target}",
-            "wapiti": f"wapiti -u http://{target} --flush-session -f txt",
-            "commix": f"commix --url http://{target} --batch",
-            "wpscan": f"wpscan --url http://{target} --no-update",
-            "joomscan": f"joomscan -u {target}",
-            "wafw00f": f"wafw00f {target}",
-            "davtest": f"davtest -url http://{target}",
-            "garak": f"garak --target_url {target}",
-            "llmfuzzer": f"llmfuzzer --url {target}",
-            "vigil": f"vigil scan {target}",
-            "iatelligence": f"iatelligence scan {target}",
-            "hydra": f"hydra -L /usr/share/wordlists/metasploit/namelist.txt -P /usr/share/wordlists/rockyou.txt {target} ssh",
-            "dirb": f"dirb http://{target}",
-            "metasploit": f"msfconsole -q -x 'use auxiliary/scanner/portscan/tcp; set RHOSTS {target}; run; exit'",
-            "bettercap": f"bettercap -iface eth0 -eval 'net.probe on; set net.probe.throttle 10; net.recon on'",
-            "aircrack-ng": f"aircrack-ng {target}",
-            "hashcat": f"hashcat -m 0 {target} /usr/share/wordlists/rockyou.txt",
-            "john": f"john --wordlist=/usr/share/wordlists/rockyou.txt {target}",
-            "portscan": f"nmap -Pn -T4 -p 1-1000 {target}",
-            # Cloud tools
-            "pacu": f"pacu --target {target}",
-            "scoutsuite": f"scout --target {target}",
-            "cloudsploit": f"cloudsploit --target {target}",
-            "prowler": f"prowler --target {target}",
-            # Container tools
-            "kubescape": f"kubescape scan {target}",
-            "falco": f"falco --target {target}",
-            "trivy": f"trivy image {target}",
-            "kube-hunter": f"kube-hunter --target {target}",
-            # Web fuzzing
-            "xsstrike": f"xsstrike -u {target}",
-            "nucleimapper": f"nuclei -u {target} -templates /usr/share/nuclei/templates/",
-            "jaeles": f"jaeles scan -u {target}",
-            "ffuf": f"ffuf -u {target} -w /usr/share/wordlists/dirb/common.txt",
-            # OSINT
-            "recondev": f"recondev --target {target}",
-            "shodan": f"shodan search {target}",
-            "theharvester": f"theharvester -d {target} -b all",
-            # Church of Malware
-            "cloudTOWN": f"python3 cloudTOWN/main.py --target {target}",
-            "PEN_toolkit": f"pen --target {target}",
-            "Cerberus": f"cerberus --target {target}",
-            "ROGUE": f"rogue --target {target}"
-        }
-        return cmd_map.get(tool.lower(), tool)
+    def get_argv(self, tool: str, target: str) -> list[str]:
+        """Build a strictly allowlisted argv list for execution. Never falls back to arbitrary commands."""
+        if not isinstance(tool, str) or not tool.strip():
+            raise ValueError("Tool name is required")
+        key = tool.strip().lower()
+        if key not in ALLOWLISTED_TOOL_ARGV:
+            raise ValueError(f"Unsupported or non-allowlisted tool: {tool!r}")
+        safe_target = validate_target(target)
+        return list(ALLOWLISTED_TOOL_ARGV[key](safe_target))
 
-    async def execute_stream(self, tool_or_list, target):
+    def get_cmd(self, tool: str, target: str) -> str:
+        """Return printable command string derived strictly from allowlisted argv."""
+        return " ".join(self.get_argv(tool, target))
+
+    async def execute_stream(self, tool_or_list: str | list[str], target: str):
         tools = tool_or_list if isinstance(tool_or_list, list) else [tool_or_list]
         full_chain_output = ""
-        
+
+        try:
+            safe_target = validate_target(target)
+        except ValueError as exc:
+            yield f"ERROR: Target validation failed: {exc}"
+            return
+
         for tool in tools:
-            cmd = self.get_cmd(tool, target)
-            
-            # FIX: Remove literal \n from system messages to prevent UI glitches
-            yield f"SYSTEM: [{datetime.now().strftime('%H:%M:%S')}] Initializing strike vector: {tool}..."
-            yield f"SYSTEM: Dispatching {tool}..."
+            try:
+                argv = self.get_argv(tool, safe_target)
+            except ValueError as exc:
+                yield f"ERROR: Rejected tool '{tool}': {exc}"
+                continue
+
+            now_str = datetime.now(timezone.utc).strftime("%H:%M:%S")
+            yield f"SYSTEM: [{now_str}Z] Initializing allowlisted module: {tool}..."
 
             try:
-                try:
-                    tool_resp = self.session.post(f"{self.hex_url}/command", json={"command": cmd}, timeout=1).json()
-                    yield f"ENGINE: Response received from HexStrike Engine"
-                    output = tool_resp.get("output", tool_resp.get("stdout", "No output.")) + "\n"
-                    yield output
-                except:
-                    yield "SYSTEM: Engine offline. Falling back to Local Shell Execution..."
-                    process = await asyncio.create_subprocess_shell(
-                        cmd,
-                        stdout=asyncio.subprocess.PIPE,
-                        stderr=asyncio.subprocess.STDOUT
-                    )
-                    tool_output = ""
-                    while True:
-                        line = await process.stdout.readline()
-                        if not line:
-                            break
-                        decoded_line = line.decode()
-                        tool_output += decoded_line
-                        yield decoded_line
-                    await process.wait()
-                    yield f"SYSTEM: Local execution of {tool} completed with exit code {process.returncode}"
-                    output = tool_output
+                process = await asyncio.create_subprocess_exec(
+                    *argv,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.STDOUT,
+                )
+                tool_output = ""
+                assert process.stdout is not None
+                while True:
+                    line = await process.stdout.readline()
+                    if not line:
+                        break
+                    decoded_line = line.decode("utf-8", errors="replace")
+                    tool_output += decoded_line
+                    yield decoded_line
+                await process.wait()
+                yield f"SYSTEM: Execution of {tool} completed with exit code {process.returncode}"
+                output = tool_output
 
                 history_entry = {
-                    "timestamp": datetime.now().isoformat(),
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
                     "tool": tool,
-                    "output": output[-5000:]
+                    "output": output[-5000:],
                 }
-                self._save_target_intel(target, history_entry)
+                self._save_target_intel(safe_target, history_entry)
                 full_chain_output += f"\n--- {tool} output ---\n{output}"
+            except FileNotFoundError:
+                yield f"ERROR: Binary '{argv[0]}' is not installed on this host."
+            except Exception as exc:
+                yield f"ERROR: Execution of {tool} failed: {exc}"
 
-            except Exception as e:
-                yield f"ERROR: Strike {tool} failed: {str(e)}"
-
-        yield "SYSTEM: Triggering Neural Intelligence Analysis for the complete chain..."
-        ai_analysis = self.ask_local_ai_with_context(tools[0] if len(tools)==1 else "Playbook", target, full_chain_output) 
+        yield "SYSTEM: Triggering Local Intelligence Analysis..."
+        ai_analysis = self.ask_local_ai_with_context(
+            tools[0] if len(tools) == 1 else "Playbook", safe_target, full_chain_output
+        )
         yield f"AI_ANALYSIS: {ai_analysis}"
 
-    def ask_local_ai_with_context(self, tool, target, current_output):
+    def ask_local_ai_with_context(self, tool: str, target: str, current_output: str) -> str:
         intel = self._get_target_intel(target)
-        history_context = "\n".join([f"[{h['timestamp']}] {h['tool']}: {h['output'][:200]}..." for h in intel["history"][-3:]])
+        history_context = "\n".join(
+            [f"[{h['timestamp']}] {h['tool']}: {h['output'][:200]}..." for h in intel["history"][-3:]]
+        )
 
         url = f"{self.ai_url}/chat/completions"
         prompt = (
             f"You are the HexStrike Intelligence Core. Target: {target}\n"
-            f"Target History (Last 3 strikes):\n{history_context}\n\n"
+            f"Target History (Last 3 runs):\n{history_context}\n\n"
             f"Current Tool/Chain: {tool}\n"
             f"Current Output:\n{current_output[:3000]}\n\n"
-            "CRITICAL TASK: Analyze the results and output your response in this EXACT format:\n"
-            "1. SUMMARY: (A brief high-level overview of findings)\n"
-            "2. VULNERABILITY MATRIX:\n"
-            "   - [SEVERITY] | CVE/ID | Vulnerability | Impact | Remediation\n"
-            "3. MITRE ATT&CK TACTIC MAPPING:\n"
-            "   - [Tactic] | Technique | Description | Evidence in output\n"
-            "4. CVE SUGGESTIONS:\n"
-            "   - [CVE-ID] | Product | Version | Description | CVSS Score\n"
-            "5. NEXT VECTOR: (The exact next tool and target to run for compromise)\n"
-            "6. STATUS: (Sovereign / Compromised / Hardened)"
+            "Provide concise defensive analysis, observed exposures, MITRE ATT&CK mapping, and remediation steps."
         )
-        
+
         payload = {
             "model": "gpt-4",
             "messages": [{"role": "user", "content": prompt}],
-            "max_tokens": 1150
+            "max_tokens": 1150,
         }
         try:
-            response = self.session.post(url, json=payload, timeout=30)
+            response = self.session.post(url, json=payload, timeout=10)
             if not response.text.strip():
-                return "Intelligence Core returned an empty string."
-            return response.json()['choices'][0]['message']['content']
+                return "Local AI endpoint returned an empty response."
+            return response.json()["choices"][0]["message"]["content"]
         except Exception as e:
-            return f"Intelligence Error: {str(e)}"
+            return f"Local AI unavailable: {e}"
 
-    async def execute_and_analyze(self, tool_or_list, target):
-        full_output = []
+    async def execute_and_analyze(self, tool_or_list: str | list[str], target: str) -> dict[str, str]:
+        full_output: list[str] = []
         async for chunk in self.execute_stream(tool_or_list, target):
             full_output.append(chunk)
         output_text = "".join(full_output)

@@ -1,20 +1,21 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=NullAI HexStrike
-GenericName=Offensive Security & Red-Team Terminal
-Comment=Local-first security tool catalog, socket scanner, and MCP workstation
-Exec=/usr/local/bin/hexstrike desktop
-Icon=hexstrike
+Name=HexStrike Security Arsenal
+GenericName=Local-First Defensive & Red-Team Terminal
+Comment=156-tool security catalog, HTTP header & Shannon entropy auditor, loopback socket probe, and 8-tool MCP server
+Exec=/usr/local/bin/zoth-konsole --title "HexStrike Security Arsenal" -- /usr/local/bin/hexstrike-arsenal status
+TryExec=/usr/local/bin/hexstrike-arsenal
+Icon=hexstrike-arsenal
 Terminal=false
-Categories=Security;Development;System;Network;
+Categories=X-Zoth-Security;Security;Development;System;Network;
 StartupNotify=true
-Actions=Terminal;Web;
+Actions=TUI;WebApp;
 
-[Desktop Action Terminal]
-Name=Open HexStrike CLI
-Exec=x-terminal-emulator -e "/usr/local/bin/hexstrike --help"
+[Desktop Action TUI]
+Name=Open HexStrike Braille Monitor (TUI)
+Exec=/usr/local/bin/zoth-konsole --title "HexStrike Braille Monitor" -- /usr/local/bin/hexstrike-arsenal-tui --status
 
-[Desktop Action Web]
-Name=Open in Browser (Port 8138)
-Exec=/usr/local/bin/hexstrike web
+[Desktop Action WebApp]
+Name=Start Loopback Web Workstation (:8138)
+Exec=/usr/local/bin/zoth-konsole --title "HexStrike Daemon :8138" -- /usr/local/bin/hexstrike-arsenal serve --port 8138

@@ -1,174 +1,86 @@
 <div align="center">
-  <img src="assets/hero-banner.svg" alt="HexStrike Security Arsenal Banner" width="100%" />
+  <img src="assets/hero-banner.svg" alt="HexStrike Security Arsenal v3.2 Banner" width="100%" />
 </div>
 
-# HexStrike Security Arsenal
+# HexStrike Security Arsenal (`v3.2.0`)
 
-HexStrike (`NullAI-HexStrike-AI-Terminal`) is a local-first offensive security command synthesizer, non-destructive TCP socket sweeper, CVE/EPSS reference workstation, and Model Context Protocol (MCP) JSON-RPC 2.0 stdio server. It indexes 156 Kali and Parrot security binaries across 11 operational categories and runs with zero external telemetry on loopback port `127.0.0.1:8138`.
+HexStrike (`NullAI-HexStrike-AI-Terminal`) is a local-first defensive and red-team security workstation: a 156-tool command synthesizer, bounded loopback TCP socket probe, live/offline HTTP security header auditor, Shannon byte entropy analyzer, local static repository auditor, and 8-tool Model Context Protocol (MCP) JSON-RPC 2.0 `stdio` server running on `127.0.0.1:8138`.
 
 - **Zoth Studio v2 Dossier**: [https://zoth.nullai.tech/tools/hexstrike-arsenal](https://zoth.nullai.tech/tools/hexstrike-arsenal)
-- **Standalone Loopback Daemon**: `http://127.0.0.1:8138`
-- **Support Development**: [https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X](https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X)
+- **Standalone Loopback Daemon (On-Demand)**: `http://127.0.0.1:8138`
+- **Support Development**: [Buy Us a Coffee (Stripe)](https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X) · Solana Tip: `GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK`
 
 ---
 
-## Overview
+## What It Does
 
-HexStrike provides a deterministic interface for red-team reconnaissance, command generation, and local port auditing without transmitting target profiles or scan logs outside the local host (`~/.hexstrike/intel.json`).
-
-Key capabilities:
-- **156-Tool Security Catalog**: Searchable JSON index (`ui/src/data/tools.json`) spanning Exploit (48), Web (32), Recon (30), Post-Exploit (14), OSINT (9), Documentation (6), Neural (5), Password (5), Wordlist (3), Container (2), and Cloud (2) tools, each annotated with `usefulness` (1-10), `difficulty`, and `tags`.
-- **Canonical Command Synthesizer**: Sanitizes shell metacharacters (`;`, `&`, `|`) from target inputs and generates reproducible invocation strings for tools such as `nmap`, `masscan`, `amass`, `gobuster`, `ffuf`, `nikto`, `sqlmap`, `nuclei`, `hydra`, `hashcat`, `metasploit`, and `trivy`.
-- **TCP Socket Port Sweeper**: Zero-dependency Python `socket` probe (`run_socket_port_scan`) for rapid loopback and internal network reachability verification.
-- **CVE & EPSS Reference Matrix**: Built-in high-impact vulnerability reference (`CVE-2024-6387`, `CVE-2024-3094`, `CVE-2024-21626`, `CVE-2023-44487`, `CVE-2021-44228`) with CVSS, EPSS, MITRE ATT&CK technique IDs, and remediation notes.
-- **Native MCP Server**: JSON-RPC 2.0 over `stdio` (`mcp_server.py`) exposing 5 structured tools to Claude Desktop, Cursor, Hermes Agent, and OpenCode.
+- **156-Tool Security Catalog (`ui/src/data/tools.json`)**: Searchable index across 11 categories (`Exploit`, `Web`, `Recon`, `Post-Exploit`, `OSINT`, `Documentation`, `Neural`, `Password`, `Wordlist`, `Container`, `Cloud`) with usefulness scores (`1-10`) and tags.
+- **Shell-Quoted Command Synthesizer**: Validates targets against a strict allowlist (`^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$`, rejecting leading `-` and shell metacharacters) and emits `shlex.quote()`-escaped invocations.
+- **Loopback-Scoped TCP Socket Probe**: Zero-dependency Python `socket` probe restricted to `127.0.0.1`, `localhost`, and `::1` by default (max 64 validated ports `1..65535`, context-managed sockets).
+- **HTTP Security Header Auditor (`headers` / `/api/headers`)**: Evaluates HSTS, CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy` on loopback URLs or offline pasted raw HTTP headers with honest observed scoring (never fabricates `100/100`).
+- **Shannon Byte Entropy Analyzer (`entropy` / `/api/entropy`)**: Computes exact Shannon entropy (`0.0-8.0 bits/byte`), printable ASCII ratio, top byte frequencies, and packing/encryption classification on files, UTF-8 text, or hex payloads.
+- **Local Static Repository Auditor (`audit` / `/api/audit`)**: Bounded static check for unsafe shell execution, `eval`/`innerHTML` sinks, disabled TLS/Electron security flags, and secret shapes with `~/` path redaction.
 
 ---
 
-## Architecture
+## How It Works
 
 | Component | Path | Responsibility |
 | :--- | :--- | :--- |
-| Standalone HTTP Daemon | `server.py` | Zero-dependency `ThreadingMixIn` HTTP server on `127.0.0.1:8138` serving `public/` and `/api/*` |
-| Web Workstation UI | `public/index.html` | Single-file dark workstation for command synthesis, live TCP socket sweeps, CVE lookup, and catalog filtering |
-| CLI Entrypoint | `cli.py` | Scriptable CLI supporting `tools`, `cmd`, `scan`, `report`, `mcp`, and `serve` with `--json` output |
-| MCP Server | `mcp_server.py` | JSON-RPC 2.0 `stdio` server (`protocolVersion: 2024-11-05`) and shared catalog/scanner core |
-| Node / Electron Launcher | `bin/hexstrike.js` | Unified wrapper delegating CLI flags to `cli.py`, `web` to `server.py`, or GUI mode to Electron |
-| Braille TUI | `bin/hexstrike-arsenal-tui` | ZothOS v3.4.0 Unicode `U+2800` 2x4 Braille terminal telemetry monitor |
+| Standalone HTTP Daemon | `server.py` | Zero-dependency `ThreadingMixIn` loopback server (`--host`, `--port`, default `127.0.0.1:8138`) with CSP/security headers, strict `Host` allowlist (`400`), loopback-only CORS (`403`), `413` body cap (`64 KiB`), and `HEAD` support |
+| Dual-Theme Workstation UI | `public/index.html` | Editorial Ivory Light + Obsidian Crimson Dark single-file UI with `?theme=light|dark`, DOM-safe rendering (zero `innerHTML`), 156-tool dropdown sync, header auditor, and Shannon entropy tab |
+| CLI Entrypoint | `cli.py` | Unified CLI (`list`/`tools`, `cmd`, `scan`, `headers`, `entropy`, `audit`, `report`, `status`, `serve`, `mcp`) with `--json` output |
+| MCP Server (8 Tools) | `mcp_server.py` | JSON-RPC 2.0 `stdio` server (`protocolVersion: 2024-11-05`) and shared defensive security engines |
+| Optional FastAPI Backend | `backend/main.py` | Hardened loopback FastAPI API (`backend/requirements.txt`) with `create_subprocess_exec` allowlist (`backend/core/hex_bridge.py`), HTML-escaped reports, anti-traversal checks, and SSRF guard |
+| Portable Wrappers & TUI | `bin/hexstrike-arsenal`, `bin/hexstrike-arsenal-tui` | Portable `$HOME`/`/opt/hexstrike-arsenal` wrappers and live `:8138`/catalog Braille monitor |
 
 ---
 
-## Quickstart
-
-Clone the repository and run the standalone workstation or CLI directly with Python 3.10+:
+## ZothOS CLI & MCP Commands
 
 ```bash
-git clone https://github.com/NullAITech/NullAI-HexStrike-AI-Terminal.git
-cd NullAI-HexStrike-AI-Terminal
+# List and filter the 156-tool catalog
+hexstrike-arsenal list --min-score 10 --json
+hexstrike-arsenal list --category Web
 
-# Verify the CLI
-python3 cli.py --help
-python3 cli.py tools --category Recon --json
+# Generate shell-quoted commands
+hexstrike-arsenal cmd nmap 127.0.0.1 --json
 
-# Launch the standalone web workstation on http://127.0.0.1:8138
-python3 server.py
+# Loopback TCP socket probe
+hexstrike-arsenal scan 127.0.0.1 --ports 22,3000,8094,8138,11434 --json
+
+# Defensive security auditors
+hexstrike-arsenal headers --url http://127.0.0.1:8138 --json
+hexstrike-arsenal entropy --file README.md --json
+hexstrike-arsenal audit --path . --json
+
+# Live status, Braille TUI, on-demand web daemon & MCP stdio server
+hexstrike-arsenal status --json
+hexstrike-arsenal-tui --status
+python3 server.py --port 8138
+hexstrike-arsenal mcp
 ```
 
-Optional environment variables for `server.py`:
-- `HOST` — Bind address (default: `127.0.0.1`)
-- `PORT` — Listen port (default: `8138`)
-
-If you also want to build the optional React/Vite frontend (`ui/`) or Electron desktop shell:
-
-```bash
-npm install
-npm run build:ui
-```
-
----
-
-## CLI & MCP Usage
-
-### Command-Line Interface (`cli.py`)
-
-All subcommands accept `--json` for structured machine-readable output:
-
-```bash
-# Filter the 156-tool catalog by category, tag, or minimum usefulness score (1-10)
-python3 cli.py tools --category Web --min-score 9
-python3 cli.py tools --tag sqli --json
-
-# Synthesize canonical command syntax for a target
-python3 cli.py cmd nmap 127.0.0.1
-python3 cli.py cmd sqlmap target.local --json
-
-# Execute a non-destructive TCP socket sweep
-python3 cli.py scan 127.0.0.1 --ports 22,80,443,3000,8138
-
-# Generate a Markdown assessment summary
-python3 cli.py report target.local --json
-
-# Start the HTTP workstation daemon on 127.0.0.1:8138
-python3 cli.py serve --host 127.0.0.1 --port 8138
-
-# Start the JSON-RPC 2.0 MCP server on stdio
-python3 cli.py mcp
-```
-
-### Model Context Protocol (`mcp_server.py`)
-
-Add HexStrike to `claude_desktop_config.json`, Cursor MCP settings, or Hermes Agent configuration:
-
-```json
-{
-  "mcpServers": {
-    "hexstrike": {
-      "command": "python3",
-      "args": ["/path/to/NullAI-HexStrike-AI-Terminal/mcp_server.py"]
-    }
-  }
-}
-```
-
-Exposed MCP tools:
-- `hexstrike_list_tools` — Filter the 156-tool catalog by `category`, `tag`, and `min_usefulness`.
-- `hexstrike_generate_cmd` — Generate sanitized CLI invocation syntax for `tool` and `target`.
-- `hexstrike_port_scan` — Run a TCP socket sweep against `host` (default `127.0.0.1`) and `ports`.
-- `hexstrike_target_intel` — Read stored local target history from `~/.hexstrike/intel.json`.
-- `hexstrike_generate_report` — Render a Markdown red-team assessment template for `target`.
-
----
-
-## REST API Endpoints
-
-When running `python3 server.py` on `http://127.0.0.1:8138`:
-
-| Method | Path | Parameters / Body | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/health`, `/api/health` | None | Service health, version (`3.1.0`), `arsenal_count`, and `mcp_tools` count |
-| `GET` | `/api/status`, `/api/analytics` | None | Service capabilities and built-in CVE/EPSS matrix |
-| `GET` | `/api/tools` | `?category=<str>&min_score=<int>` | Filtered list of tools from the 156-tool catalog |
-| `GET` | `/api/cmd` | `?tool=<id>&target=<host>` | Synthesized CLI command string |
-| `GET` | `/api/scan` | `?target=<host>&ports=22,80,8138` | Live TCP socket probe results (`open_ports`, `scanned_count`) |
-| `POST` | `/execute`, `/api/execute` | `{"tool":"nmap","target":"127.0.0.1","ports":[3000,8138]}` | Combined command synthesis and TCP socket probe |
-
----
-
-## ZothOS & Zoth Studio Integration
-
-- **Zoth Studio v2**: Indexed as `hexstrike-arsenal` at [https://zoth.nullai.tech/tools/hexstrike-arsenal](https://zoth.nullai.tech/tools/hexstrike-arsenal) (`http://127.0.0.1:3000/tools/hexstrike-arsenal`), polling `http://127.0.0.1:8138/health`.
-- **ZothOS v3.4.0 CLI & Braille TUI**: Pre-linked in `/usr/local/bin/hexstrike-arsenal` and `/usr/local/bin/hexstrike-arsenal-tui`:
-  ```bash
-  hexstrike-arsenal --help
-  hexstrike-arsenal tools --json
-  hexstrike-arsenal-tui --status
-  ```
+### 8 Native JSON-RPC 2.0 MCP Tools (`mcp_server.py`)
+1. `hexstrike_list_tools`
+2. `hexstrike_generate_cmd`
+3. `hexstrike_port_scan`
+4. `hexstrike_target_intel`
+5. `hexstrike_generate_report`
+6. `hexstrike_audit_headers`
+7. `hexstrike_shannon_entropy`
+8. `hexstrike_audit_repo`
 
 ---
 
 ## Testing & Verification
 
-Run the automated `pytest` unit and MCP stdio integration suite:
-
 ```bash
-python3 -m pytest -q
+pytest -q tests/test_hexstrike.py
 ```
 
-Verify secret hygiene with Gitleaks:
-
-```bash
-gitleaks detect --source . --no-banner --redact
-```
+Optional FastAPI backend dependencies live in `backend/requirements.txt` (standalone `server.py`, `cli.py`, and `mcp_server.py` require only the Python 3 standard library).
 
 ---
 
-## Support
-
-HexStrike Security Arsenal is 100% free, open-access, and unlocked software with zero paywalls. Optional community support is available via:
-
-- **Stripe**: [☕ Buy Us a Coffee](https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X)
-- **Solana Tip**: `GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK` (`solana:GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK`)
-
-## License
-
-MIT License. Engineered by Neal Frazier Tech ([`@1nc0gn30`](https://github.com/1nc0gn30)) • [NullAI Platform](https://nullai.tech). See [LICENSE](LICENSE).
+Engineered by Neal Frazier Tech ([@1nc0gn30](https://github.com/1nc0gn30/NullAI-HexStrike-AI-Terminal)) • [NullAI Platform](https://nullai.tech) • [☕ Buy Us a Coffee](https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X) • Solana Tip: `GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK`
