@@ -2,7 +2,7 @@
   <img src="assets/hero-banner.svg" alt="HexStrike Security Arsenal v3.2 Banner" width="100%" />
 </div>
 
-# HexStrike Security Arsenal (`v3.2.0`)
+# HexStrike Security Arsenal (`v3.3.0`)
 
 HexStrike (`NullAI-HexStrike-AI-Terminal`) is a local-first defensive and red-team security workstation: a 156-tool command synthesizer, bounded loopback TCP socket probe, live/offline HTTP security header auditor, Shannon byte entropy analyzer, local static repository auditor, and 8-tool Model Context Protocol (MCP) JSON-RPC 2.0 `stdio` server running on `127.0.0.1:8138`.
 

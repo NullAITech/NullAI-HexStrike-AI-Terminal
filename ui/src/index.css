@@ -1,4 +1,32 @@
-@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;700&family=Orbitron:wght@400;700;900&display=swap');
+/* Self-hosted latin subsets (zero external egress; replaces Google Fonts CDN) */
+@font-face {
+  font-family: "Fira Code"; font-style: normal; font-weight: 300; font-display: swap;
+  src: url("/fonts/FiraCode-300-latin.woff2") format("woff2"); unicode-range: U+0000-00FF;
+}
+@font-face {
+  font-family: "Fira Code"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/fonts/FiraCode-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF;
+}
+@font-face {
+  font-family: "Fira Code"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("/fonts/FiraCode-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF;
+}
+@font-face {
+  font-family: "Fira Code"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("/fonts/FiraCode-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF;
+}
+@font-face {
+  font-family: "Orbitron"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/fonts/Orbitron-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF;
+}
+@font-face {
+  font-family: "Orbitron"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("/fonts/Orbitron-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF;
+}
+@font-face {
+  font-family: "Orbitron"; font-style: normal; font-weight: 900; font-display: swap;
+  src: url("/fonts/Orbitron-900-latin.woff2") format("woff2"); unicode-range: U+0000-00FF;
+}
 
 :root {
   --blood-red: #ff0000;

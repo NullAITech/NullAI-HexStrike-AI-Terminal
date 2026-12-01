@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-HexStrike Security Arsenal (v3.2.0) — Hardened Standalone Loopback Web & REST Server.
+HexStrike Security Arsenal (v3.3.0) — Hardened Standalone Loopback Web & REST Server.
 Listens on http://127.0.0.1:8138 by default.
 """
 

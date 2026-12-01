@@ -198,7 +198,7 @@ def test_http_endpoints_and_negative_cases(live_server):
     assert st == 200
     assert {k.lower(): v for k, v in hdrs.items()}.get("cache-control") == "no-store"
     health = json.loads(data)
-    assert health["version"] == "3.2.0"
+    assert health["version"] == "3.3.0"
     assert health["mcp_tools"] == 8
     assert health["arsenal_count"] >= 150
 
@@ -305,7 +305,7 @@ def test_mcp_stdio_all_8_tools():
 
     try:
         r1 = rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
-        assert r1["result"]["serverInfo"]["version"] == "3.2.0"
+        assert r1["result"]["serverInfo"]["version"] == "3.3.0"
 
         r2 = rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
         assert len(r2["result"]["tools"]) == 8

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standard Model Context Protocol (MCP) server for NullAI HexStrike Security Arsenal (v3.2.0).
+"""Standard Model Context Protocol (MCP) server for NullAI HexStrike Security Arsenal (v3.3.0).
 
 Exposes HexStrike's 156-tool security catalog, hardened command synthesis, loopback-scoped
 TCP port probing, HTTP security header auditing, Shannon byte entropy inspection, local
@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-VERSION = "3.2.0"
+VERSION = "3.3.0"
 ROOT = Path(__file__).resolve().parent
 TOOLS_JSON_PATH = ROOT / "ui" / "src" / "data" / "tools.json"
 INTEL_PATH = Path(os.path.expanduser("~/.hexstrike/intel.json"))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HexStrike Security Arsenal CLI (v3.2.0) — Local-first defensive & red-team suite."""
+"""HexStrike Security Arsenal CLI (v3.3.0) — Local-first defensive & red-team suite."""
 
 from __future__ import annotations
 

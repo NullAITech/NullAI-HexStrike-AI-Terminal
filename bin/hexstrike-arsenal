@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unified Portable HexStrike Security Arsenal CLI Wrapper (v3.2.0)
+# Unified Portable HexStrike Security Arsenal CLI Wrapper (v3.3.0)
 # Resolves repo cleanly via $HOME or /opt/hexstrike-arsenal with zero hardcoded user paths.
 set -euo pipefail
 

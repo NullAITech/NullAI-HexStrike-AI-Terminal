@@ -1,5 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
+
+/* Loopback-portable API base: same-origin relative by default so the UI works
+   on any loopback port the backend serves (dev :5173, preview, dist).
+   Override with window.__HEXSTRIKE_API_BASE__ when the API lives elsewhere. */
+const HEXSTRIKE_API_BASE = (typeof window !== 'undefined' && window.__HEXSTRIKE_API_BASE__) || '';
+const apiUrl = (path) => `${HEXSTRIKE_API_BASE}${path}`;
 import toolRegistry from '../data/tools.json';
 import playbookRegistry from '../data/playbooks.json';
 
@@ -238,7 +244,7 @@ const TerminalPage = () => {
 
   useEffect(() => {
     if (activeView === 'dashboard') {
-      axios.get('http://localhost:8000/api/analytics')
+      axios.get(apiUrl('/api/analytics'))
         .then(res => setAnalytics(res.data))
         .catch(() => setAnalytics(null));
     }
@@ -383,7 +389,7 @@ const TerminalPage = () => {
     const fpTarget = async () => {
       setFingerprintLoading(true);
       try {
-        const res = await axios.get(`http://localhost:8000/api/fingerprint?host=${target}`);
+        const res = await axios.get(`${HEXSTRIKE_API_BASE}/api/fingerprint?host=${target}`);
         if (!ignore && res.data) {
           const headers = res.data.headers || {};
           const server = (headers.server || '').toLowerCase();
@@ -412,20 +418,20 @@ const TerminalPage = () => {
 
   // Load saved templates from backend
   useEffect(() => {
-    axios.get('http://localhost:8000/api/templates')
+    axios.get(apiUrl('/api/templates'))
       .then(res => setTemplates(res.data.templates || []))
       .catch(() => setTemplates([]));
   }, []);
 
   useEffect(() => {
     if (target) {
-      axios.get(`http://localhost:8000/target-intel?target=${target}`)
+      axios.get(`${HEXSTRIKE_API_BASE}/target-intel?target=${target}`)
         .then(res => setTargetIntel(res.data))
         .catch(() => setTargetIntel(null));
-      axios.get(`http://localhost:8000/api/ping?host=${target}`)
+      axios.get(`${HEXSTRIKE_API_BASE}/api/ping?host=${target}`)
         .then(res => setTargetReachable(res.data.reachable))
         .catch(() => setTargetReachable(null));
-      axios.get(`http://localhost:8000/api/session/list`)
+      axios.get(`${HEXSTRIKE_API_BASE}/api/session/list`)
         .then(res => setSessions(res.data.sessions || {}))
         .catch(() => {});
     }
@@ -451,7 +457,7 @@ const executeBatch = async () => {
       setAiLogs(prev => [...prev, `[BATCH] Executing ${toolName} (${i+1}/${batchSelected.length})`]);
 
       try {
-        const eventSource = new EventSource(`http://localhost:8000/execute-stream?tool=${toolId}&target=${target}`);
+        const eventSource = new EventSource(`${HEXSTRIKE_API_BASE}/execute-stream?tool=${toolId}&target=${target}`);
         let output = '';
         await new Promise((resolve, reject) => {
           eventSource.onmessage = (event) => {
@@ -539,7 +545,7 @@ const executeBatch = async () => {
       setAiLogs(prev => [...prev, `[CHAIN] Step ${i+1}: ${toolName} — input: ${chainInput}`]);
 
       try {
-        const eventSource = new EventSource(`http://localhost:8000/execute-stream?tool=${toolId}&target=${encodeURIComponent(chainInput)}`);
+        const eventSource = new EventSource(`${HEXSTRIKE_API_BASE}/execute-stream?tool=${toolId}&target=${encodeURIComponent(chainInput)}`);
         let output = '';
         await new Promise((resolve, reject) => {
           eventSource.onmessage = (event) => {
@@ -623,7 +629,7 @@ const executeBatch = async () => {
       const playbook = playbookRegistry.find(p => p.id === toolId) || customPlaybooks.find(p => p.id === toolId);
       const payload = playbook ? playbook.tools : toolId;
 
-      const eventSource = new EventSource(`http://localhost:8000/execute-stream?tool=${payload}&target=${target}`);
+      const eventSource = new EventSource(`${HEXSTRIKE_API_BASE}/execute-stream?tool=${payload}&target=${target}`);
       streamRef.current = eventSource;
       
       eventSource.onmessage = (event) => {
@@ -724,21 +730,21 @@ const executeBatch = async () => {
     if (!target) return;
     try {
       if (exportFormat === 'json') {
-        const res = await axios.get(`http://localhost:8000/api/export-json?target=${target}`);
+        const res = await axios.get(`${HEXSTRIKE_API_BASE}/api/export-json?target=${target}`);
         const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url; a.download = `HexStrike_${target}.json`; a.click();
         addToast('JSON Report Exported', 'success');
       } else if (exportFormat === 'csv') {
-        const res = await axios.get(`http://localhost:8000/api/export-csv?target=${target}`);
+        const res = await axios.get(`${HEXSTRIKE_API_BASE}/api/export-csv?target=${target}`);
         const blob = new Blob([res.data.csv], { type: 'text/csv' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url; a.download = `HexStrike_${target}.csv`; a.click();
         addToast('CSV Report Exported', 'success');
       } else {
-        const res = await axios.get(`http://localhost:8000/export-report?target=${target}`);
+        const res = await axios.get(`${HEXSTRIKE_API_BASE}/export-report?target=${target}`);
         const blob = new Blob([res.data.report], { type: 'text/markdown' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -754,7 +760,7 @@ const executeBatch = async () => {
   const saveSession = async () => {
     if (!sessionName || !target) return;
     try {
-      await axios.post('http://localhost:8000/api/session/save', {
+      await axios.post(apiUrl('/api/session/save'), {
         name: sessionName,
         target,
         tool_logs: toolLogs,
@@ -766,7 +772,7 @@ const executeBatch = async () => {
       addToast(`Session "${sessionName}" saved`, 'success');
       setSessionName('');
       // Refresh session list
-      axios.get('http://localhost:8000/api/session/list')
+      axios.get(apiUrl('/api/session/list'))
         .then(res => setSessions(res.data.sessions || {}))
         .catch(() => {});
     } catch { addToast('Save Failed', 'error'); }
@@ -774,7 +780,7 @@ const executeBatch = async () => {
 
   const loadSession = async (name) => {
     try {
-      const res = await axios.get(`http://localhost:8000/api/session/load?name=${name}`);
+      const res = await axios.get(`${HEXSTRIKE_API_BASE}/api/session/load?name=${name}`);
       const data = res.data;
       if (data.error) { addToast(data.error, 'error'); return; }
       if (data.target) setTarget(data.target);
@@ -797,9 +803,9 @@ const executeBatch = async () => {
   const deleteSession = async (name) => {
     if (!window.confirm(`Delete session "${name}"?`)) return;
     try {
-      await axios.delete(`http://localhost:8000/api/session/delete?name=${encodeURIComponent(name)}`);
+      await axios.delete(`${HEXSTRIKE_API_BASE}/api/session/delete?name=${encodeURIComponent(name)}`);
       addToast(`Session "${name}" deleted`, 'info');
-      axios.get('http://localhost:8000/api/session/list')
+      axios.get(apiUrl('/api/session/list'))
         .then(res => setSessions(res.data.sessions || {}))
         .catch(() => {});
     } catch { addToast('Delete Failed', 'error'); }
@@ -899,7 +905,7 @@ const executeBatch = async () => {
   const saveTemplate = async () => {
     if (!newTemplateName || !newTemplateCmd) return;
     try {
-      await axios.post('http://localhost:8000/api/templates', { name: newTemplateName, command: newTemplateCmd });
+      await axios.post(apiUrl('/api/templates'), { name: newTemplateName, command: newTemplateCmd });
       setTemplates(prev => [...prev, { name: newTemplateName, command: newTemplateCmd }]);
       setNewTemplateName('');
       setNewTemplateCmd('');
@@ -909,7 +915,7 @@ const executeBatch = async () => {
 
   const deleteTemplate = async (name) => {
     try {
-      await axios.delete(`http://localhost:8000/api/templates?name=${encodeURIComponent(name)}`);
+      await axios.delete(`${HEXSTRIKE_API_BASE}/api/templates?name=${encodeURIComponent(name)}`);
       setTemplates(prev => prev.filter(t => t.name !== name));
       addToast('Template deleted', 'info');
     } catch { addToast('Delete failed', 'error'); }

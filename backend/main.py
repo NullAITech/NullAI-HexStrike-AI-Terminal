@@ -135,7 +135,7 @@ def _validate_fingerprint_url(target: str) -> str:
     return parsed.geturl()
 
 
-app = FastAPI(title="HexStrike Backend API", version="3.2.0")
+app = FastAPI(title="HexStrike Backend API", version="3.3.0")
 bridge = HexBridge()
 
 app.add_middleware(
@@ -502,7 +502,7 @@ async def health():
     return {
         "status": "online",
         "backend": "hexstrike",
-        "version": "3.2.0",
+        "version": "3.3.0",
         "timestamp": dt.now(timezone.utc).isoformat(),
         "features": [
             "strike-schedule",
