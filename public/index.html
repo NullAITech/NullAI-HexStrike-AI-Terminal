@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
   <meta name="color-scheme" content="light dark">
-  <title>HexStrike Security Arsenal v3.2 — Local-First Defensive &amp; Red-Team Workstation</title>
+  <title>HexStrike Security Arsenal v3.3 — Local-First Defensive &amp; Red-Team Workstation</title>
   <meta name="description" content="Local-first 156-tool security catalog, shell-quoted command synthesizer, loopback TCP socket probe, HTTP security header auditor, Shannon entropy analyzer, and 8-tool MCP server.">
   <meta name="author" content="Neal Frazier (@1nc0gn30) • Neal Frazier Tech">
-  <meta property="og:title" content="HexStrike Security Arsenal v3.2 — Local-First Security Workstation">
+  <meta property="og:title" content="HexStrike Security Arsenal v3.3 — Local-First Security Workstation">
   <meta property="og:description" content="156-tool security catalog, loopback TCP socket sweeper, HTTP header auditor, Shannon entropy analyzer, and 8 JSON-RPC 2.0 MCP tools.">
   <meta property="og:url" content="https://zoth.nullai.tech/tools/hexstrike-arsenal">
   <meta property="og:type" content="website">
@@ -15,7 +16,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@1nc0gn30">
   <meta name="twitter:creator" content="@1nc0gn30">
-  <meta name="twitter:title" content="HexStrike Security Arsenal v3.2">
+  <meta name="twitter:title" content="HexStrike Security Arsenal v3.3">
   <meta name="twitter:description" content="Local-first security command synthesizer, loopback port probe, HTTP header auditor, and Shannon entropy analyzer.">
   <meta name="twitter:image" content="https://zoth.nullai.tech/og-image.png">
   <script type="application/ld+json">
@@ -53,10 +54,10 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "What does HexStrike Security Arsenal v3.2 provide?",
+            "name": "What does HexStrike Security Arsenal v3.3 provide?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "HexStrike Security Arsenal v3.2 pairs a 156-tool command synthesizer with real defensive modules: loopback TCP socket probing, live/offline HTTP security header auditing, Shannon byte entropy calculation, local repository static checks, and 8 JSON-RPC 2.0 MCP tools on 127.0.0.1:8138."
+              "text": "HexStrike Security Arsenal v3.3 pairs a 156-tool command synthesizer with real defensive modules: loopback TCP socket probing, live/offline HTTP security header auditing, Shannon byte entropy calculation, local repository static checks, and 8 JSON-RPC 2.0 MCP tools on 127.0.0.1:8138."
             }
           },
           {
@@ -405,7 +406,7 @@
 </head>
 <body>
   <header class="bar">
-    <div class="bar-left">✦ 100% FREE &amp; OPEN ACCESS · HEXSTRIKE ARSENAL v3.2 · LOOPBACK 127.0.0.1:8138</div>
+    <div class="bar-left">✦ 100% FREE &amp; OPEN ACCESS · HEXSTRIKE ARSENAL v3.3 · LOOPBACK 127.0.0.1:8138</div>
     <div class="bar-actions">
       <button id="btnThemeToggle" type="button" class="btn btn-outline" aria-label="Toggle Light and Dark Theme">☀ Light / Dark</button>
       <a class="btn btn-gold" href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer">☕ Buy Us a Coffee</a>
@@ -442,6 +443,7 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button id="btnRunStrike" type="button" class="btn btn-crimson">⚡ Synthesize &amp; Sweep</button>
+          <button id="btnCopyStrikeLink" type="button" class="btn btn-outline" title="Copy shareable link to this strike setup" aria-label="Copy shareable strike link">⧉ Copy Strike Link</button>
           <button id="btnFilterScore" type="button" class="btn btn-cyan">★ Top 10/10</button>
         </div>
       </div>
@@ -572,7 +574,7 @@
         </p>
         <div style="margin-bottom:12px;">
           <label for="entropyInput">Input Payload (UTF-8 or Hex Bytes)</label>
-          <textarea id="entropyInput">HexStrike v3.2 defensive entropy baseline sample — 127.0.0.1:8138</textarea>
+          <textarea id="entropyInput">HexStrike v3.3 defensive entropy baseline sample — 127.0.0.1:8138</textarea>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
           <button id="btnCalcEntropy" type="button" class="btn btn-crimson">Compute Shannon Entropy</button>
@@ -657,6 +659,92 @@
         }
       }
 
+      // --- Shareable Strike Links (?pane=&target=&tool=&ports=) — one-shot prefill ---
+      // Runs after catalog load (tool options validated live); boot sweep then
+      // executes with the shared setup. Never auto-scans on its own.
+      var STRIKE_PANES = ['overview', 'headers', 'entropy'];
+      var __strikeLinkConsumed = false;
+
+      function selectOptionIfAllowed(selectId, raw) {
+        var el = document.getElementById(selectId);
+        if (!el || raw == null || raw === '') return false;
+        var ok = Array.prototype.some.call(el.options, function (o) { return o.value === raw; });
+        if (ok) el.value = raw;
+        return ok;
+      }
+
+      function activatePane(name) {
+        var done = false;
+        document.querySelectorAll('.tab-btn').forEach(function (b) {
+          var on = b.getAttribute('data-tab') === name;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+          if (on) done = true;
+        });
+        document.querySelectorAll('.tab-pane').forEach(function (p) {
+          p.classList.toggle('active', p.id === 'pane-' + name);
+        });
+        return done;
+      }
+
+      function applyStrikeFromURL() {
+        if (__strikeLinkConsumed) return;
+        __strikeLinkConsumed = true;
+        var params;
+        try {
+          params = new URLSearchParams(window.location.search);
+        } catch (e) { return; }
+        var p = params.get('pane');
+        if (p && STRIKE_PANES.indexOf(p) !== -1) activatePane(p);
+        var t = params.get('target');
+        if (t !== null && t !== '') {
+          var ti = document.getElementById('targetInput');
+          if (ti) ti.value = t.slice(0, 253);
+        }
+        selectOptionIfAllowed('toolSelect', params.get('tool'));
+        var po = params.get('ports');
+        if (po !== null && po !== '') {
+          var pi = document.getElementById('portsInput');
+          if (pi && /^[0-9,\s-]{1,120}$/.test(po)) pi.value = po;
+        }
+        synthesizeCommand();
+      }
+
+      function copyStrikeLink(btn) {
+        var q = new URLSearchParams();
+        var active = document.querySelector('.tab-btn.active');
+        var pane = active ? active.getAttribute('data-tab') : 'overview';
+        if (STRIKE_PANES.indexOf(pane) === -1) pane = 'overview';
+        q.set('pane', pane);
+        var ti = document.getElementById('targetInput');
+        var ts = document.getElementById('toolSelect');
+        var pi = document.getElementById('portsInput');
+        if (ti && ti.value.trim()) q.set('target', ti.value.trim().slice(0, 253));
+        if (ts && ts.value) q.set('tool', ts.value);
+        if (pi && pi.value.trim()) q.set('ports', pi.value.trim().slice(0, 120));
+        var url = window.location.origin + window.location.pathname + '?' + q.toString();
+        var done = function () { if (btn) { btn.textContent = '✓ Strike Link Copied'; } };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done).catch(function () { if (btn) btn.textContent = 'Copy Blocked'; });
+        } else {
+          var ta = document.createElement('textarea');
+          ta.value = url;
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            done();
+          } catch (e) {
+            if (btn) btn.textContent = 'Copy Blocked';
+          }
+          ta.remove();
+        }
+      }
+
+      document.getElementById('btnCopyStrikeLink').addEventListener('click', function () {
+        copyStrikeLink(this);
+      });
+
       async function synthesizeCommand() {
         var tool = document.getElementById('toolSelect').value || 'nmap';
         var target = document.getElementById('targetInput').value.trim() || '127.0.0.1';
@@ -668,7 +756,7 @@
             cmdBox.textContent = '# [REJECTED] ' + (d.error || 'Invalid input');
             return;
           }
-          cmdBox.textContent = '$ ' + d.command + '\n# [HEXSTRIKE-v3.2] Shell-quoted command ready for authorized scope: ' + d.target;
+          cmdBox.textContent = '$ ' + d.command + '\n# [HEXSTRIKE-v3.3] Shell-quoted command ready for authorized scope: ' + d.target;
         } catch (e) {
           cmdBox.textContent = '# [ERROR] Local daemon unreachable';
         }
@@ -878,6 +966,7 @@
 
       loadStatus();
       loadCatalog(1, '').then(function () {
+        applyStrikeFromURL();
         runFullStrike();
       });
       runHeaderAudit('url');
@@ -890,7 +979,7 @@
       if (window.createSovereignTutorial) {
         window.createSovereignTutorial({
           toolId: 'hexstrike-arsenal',
-          toolName: 'HexStrike Security Arsenal v3.2',
+          toolName: 'HexStrike Security Arsenal v3.3',
           tagline: 'Local-first defensive & red-team audit workstation',
           accentColor: '#B91C1C',
           steps: [

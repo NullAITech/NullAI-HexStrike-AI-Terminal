@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/hero-banner.svg" alt="HexStrike Security Arsenal v3.2 Banner" width="100%" />
+  <img src="assets/hero-banner.svg" alt="HexStrike Security Arsenal v3.3 Banner" width="100%" />
 </div>
 
 # HexStrike Security Arsenal (`v3.3.0`)
@@ -20,6 +20,7 @@ HexStrike (`NullAI-HexStrike-AI-Terminal`) is a local-first defensive and red-te
 - **HTTP Security Header Auditor (`headers` / `/api/headers`)**: Evaluates HSTS, CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy` on loopback URLs or offline pasted raw HTTP headers with honest observed scoring (never fabricates `100/100`).
 - **Shannon Byte Entropy Analyzer (`entropy` / `/api/entropy`)**: Computes exact Shannon entropy (`0.0-8.0 bits/byte`), printable ASCII ratio, top byte frequencies, and packing/encryption classification on files, UTF-8 text, or hex payloads.
 - **Local Static Repository Auditor (`audit` / `/api/audit`)**: Bounded static check for unsafe shell execution, `eval`/`innerHTML` sinks, disabled TLS/Electron security flags, and secret shapes with `~/` path redaction.
+- **Shareable Strike Links (`public/index.html`)**: the `⧉ Copy Strike Link` control copies a `?pane=&target=&tool=&ports=` URL that replays the exact sweep setup on open (pane allowlisted, tool validated against the live catalog, ports restricted to digits/commas/dashes, one-shot prefill before the boot sweep).
 
 ---
 
