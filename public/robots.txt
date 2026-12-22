@@ -22,4 +22,4 @@ User-agent: Applebot
 Allow: /
 Crawl-delay: 0
 
-Sitemap: https://zoth.nullai.tech/tools/hexstrike-arsenal/sitemap.xml
+Sitemap: https://zoth.tech/tools/hexstrike-arsenal/sitemap.xml
