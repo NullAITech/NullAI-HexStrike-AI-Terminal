@@ -85,3 +85,7 @@ Optional FastAPI backend dependencies live in `backend/requirements.txt` (standa
 ---
 
 Engineered by Neal Frazier Tech ([@1nc0gn30](https://github.com/NullAITech/NullAI-HexStrike-AI-Terminal)) • [NullAI Platform](https://nullai.tech) • [☕ Buy Us a Coffee](https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X) • Solana Tip: `GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK`
+
+---
+
+**Ecosystem:** [nullai.tech](https://nullai.tech) · [zoth.tech](https://zoth.tech) · [1nc0gn30.si](https://1nc0gn30.si) · [nealfrazier.tech](https://www.nealfrazier.tech)
